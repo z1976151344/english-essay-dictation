@@ -1,0 +1,167 @@
+<!DOCTYPE html><html lang="zh-CN"><head><meta charset="utf-8"><title>英语作文默写</title>
+<style>
+body{margin:0;font-family:"Segoe UI","Microsoft YaHei",sans-serif;background:#f7f1e3;color:#21312a}
+header{background:#204b3b;color:#fff;padding:22px 32px}header h1{margin:0;font-size:28px}header p{margin:6px 0 0;opacity:.85}
+main{max-width:960px;margin:24px auto;padding:0 20px 40px}
+.card{background:#fffdf7;border:1px solid #e3d8c3;border-radius:16px;padding:24px;margin-bottom:18px;box-shadow:0 2px 10px rgba(0,0,0,.05)}
+button{background:#e8762d;color:#fff;border:0;border-radius:10px;padding:12px 22px;font-size:16px;cursor:pointer;margin-right:10px}
+button.secondary{background:#204b3b}button:disabled{opacity:.5}
+select{font-size:16px;padding:10px;border-radius:10px;border:1px solid #cbbfa5}
+textarea{width:100%;box-sizing:border-box;min-height:260px;font-size:19px;line-height:1.7;padding:16px;border-radius:12px;border:2px solid #cbbfa5;font-family:Georgia,serif}
+.prompt{font-size:20px;line-height:1.6;background:#f1e8d5;padding:16px;border-radius:12px}
+.meta{color:#6b7a70;margin:10px 0}
+.diff{font-size:19px;line-height:1.9;font-family:Georgia,serif;white-space:pre-wrap}
+.ok{color:#1d7a3a}.bad{background:#ffd9d4;color:#a11;border-radius:4px;padding:0 2px;text-decoration:line-through}
+.miss{background:#ffe9a8;color:#7a5200;border-radius:4px;padding:0 2px}
+.score{font-size:22px;font-weight:700}
+body.dark{background:#171c1a;color:#e8e2d4}
+body.dark .card{background:#222a26;border-color:#3a453f}
+body.dark .prompt{background:#2e3a34}
+body.dark textarea{background:#1c2320;color:#e8e2d4;border-color:#4a5a50}
+body.dark .meta{color:#a8b5ab}
+body.dark select{background:#222a26;color:#e8e2d4}
+#themeBtn{float:right;background:#e8762d}
+</style></head><body>
+<header><button id="themeBtn">🌙 深色</button><h1>英语作文默写</h1><p>随机出题 · 键盘默写范文 · 逐词对比（含标点）</p></header>
+<main>
+<div class="card" id="setup">
+<h2>开始考察</h2>
+<p>考几篇你来定，题目随机抽，不给翻译提示。写完整篇点提交，整体标出对错。</p>
+<label>类型 <select id="mode"><option value="essay">作文默写</option><option value="trans">汉译英默写</option></select></label> <label>题数 <select id="count"><option>1</option><option>2</option><option>3</option><option>6</option><option>12</option><option>36</option></select></label>
+<button id="start">开始</button><button class="secondary" id="wrongBtn">错题本（0）</button><div id="wrongList" style="margin-top:16px"></div>
+</div>
+<div class="card" id="exam" style="display:none">
+<div class="meta" id="progress"></div>
+<h2 id="title"></h2>
+<div class="prompt" id="prompt"></div>
+<p class="meta">在下面默写范文（标题不用写），标点也要写对。</p>
+<textarea id="input" placeholder="Type the essay here..." spellcheck="false"></textarea>
+<div class="meta" id="wordcount">0 words</div>
+<button id="submit">提交检查</button><button class="secondary" id="peek">查看答案</button><div class="diff" id="peekBox" style="display:none;margin-top:16px"></div>
+</div>
+<div class="card" id="result" style="display:none">
+<div class="score" id="score"></div>
+<p class="meta">绿色=写对，红色删除线=你写错的，黄色=范文里漏掉的。</p>
+<div class="diff" id="diff"></div>
+<h3>范文</h3><div class="diff" id="answer"></div><h3>翻译</h3><div class="diff" id="translation"></div>
+<div style="margin-top:18px"><button id="next">下一篇</button><button class="secondary" id="restart">重新开始</button></div>
+</div>
+</main>
+<script>
+const TRANS=[{"unit": 1, "cn": "有的父母期盼子女有远大的梦想，有的则希望孩子现实些。", "hint": "dream big dreams", "answer": "Some parents expect their children to dream big dreams, while others hope they will be more realistic."}, {"unit": 1, "cn": "你不得不承认，意识到有些梦想永远不会实现是成长过程的一部分。", "hint": "part of … is …", "answer": "You have to admit that realizing some dreams will never come true is part of growing up."}, {"unit": 1, "cn": "虽然困难重重，科学家们凭借勤奋和决心取得了伟大的成就。", "hint": "determination", "answer": "Despite many difficulties, scientists have achieved great things through hard work and determination."}, {"unit": 1, "cn": "他的成功归因于他能够一心一意地追求自己的目标。", "hint": "single-mindedly", "answer": "His success is due to his ability to pursue his goals single-mindedly."}, {"unit": 1, "cn": "结果表明，机遇永远只垂青那些有准备的人。", "hint": "turn out", "answer": "It turns out that opportunities always favor those who are prepared."}, {"unit": 1, "cn": "丝绸之路代表的是一种冒险精神，一种勇往无前的精神。", "hint": "adventurous", "answer": "The Silk Road represents an adventurous spirit and a determination to forge ahead."}, {"unit": 2, "cn": "他在克服所有困难后变得成熟了，他将此视作勇气的勋章。", "hint": "badge", "answer": "After overcoming all the difficulties, he matured and regarded the experience as a badge of courage."}, {"unit": 2, "cn": "没有什么东西比历史建筑更能记录时间的推移了。", "hint": "Few … are more … than …", "answer": "Few things are more effective than historical buildings at recording the passage of time."}, {"unit": 2, "cn": "对年轻人而言，在繁忙的学习或工作中挤出时间锻炼身体非常重要。", "hint": "squeeze in", "answer": "It is important for young people to squeeze in some time for exercise amid their busy studies or work."}, {"unit": 2, "cn": "在这项研究中，有关幸福感的数据是通过健康、工作压力、闲暇时间等指标来收集的。", "hint": "indicator", "answer": "In this study, data on well-being were collected using indicators such as health, work stress, and leisure time."}, {"unit": 2, "cn": "黄金周前，旅行社往往会接到大量咨询电话，应接不暇。", "hint": "overwhelm", "answer": "Before the Golden Week holiday, travel agencies are often overwhelmed with inquiries."}, {"unit": 2, "cn": "家长陪伴孩子时间不够多会导致孩子对于入学准备不足。", "hint": "leave", "answer": "Parents who spend too little time with their children may leave them inadequately prepared for school."}, {"unit": 3, "cn": "对每个人来说，理智地处理家庭关系都非常重要。", "hint": "handle", "answer": "It is essential for everyone to handle family relationships sensibly."}, {"unit": 3, "cn": "既然决定与你踏入婚姻，我会做好准备与你共同面对生活中的困难和挑战。", "hint": "brace", "answer": "Since I have decided to marry you, I will brace myself for life's difficulties and challenges and face them together with you."}, {"unit": 3, "cn": "以前我妈妈给我写信时，她总是会在关键词下画线，以引起我的注意。", "hint": "underline", "answer": "Whenever my mother wrote to me in the past, she would underline key words to draw my attention."}, {"unit": 3, "cn": "一些父母竭力去给孩子创造最好的成长环境，有时甚至超出他们的经济承受能力。", "hint": "strain", "answer": "Some parents strive to provide the best possible environment for their children, sometimes straining their financial resources."}, {"unit": 3, "cn": "她在演出中的表现没有平时那么好，但她的父母并没有责怪她。", "hint": "as … as", "answer": "Her performance in the show was not as good as usual, but her parents did not blame her."}, {"unit": 3, "cn": "每次旅游回来我都会给家人带一个小礼物，我妈妈也是如此。", "hint": "as well", "answer": "Whenever I return from a trip, I bring my family a small gift, and my mother does as well."}, {"unit": 4, "cn": "我突然想到，我本来可以选择一种更加简单的办法来处理这一问题。", "hint": "strike", "answer": "It suddenly struck me that I could have chosen a simpler way to deal with this problem."}, {"unit": 4, "cn": "有些老人虽然选择住在养老院里，但仍然非常渴望能够经常见到子女。", "hint": "longing", "answer": "Although some elderly people choose to live in nursing homes, they still have a strong longing to see their children regularly."}, {"unit": 4, "cn": "人不能选择自己的出身，正如植物不能选择在哪里生长。", "hint": "not … any more than", "answer": "People cannot choose where they come from any more than plants can choose where they grow."}, {"unit": 4, "cn": "无论发生什么情况，队员们都决定坚持原来的计划不变。", "hint": "stick with", "answer": "No matter what happens, the team members have decided to stick with the original plan."}, {"unit": 4, "cn": "尽管网络上有大量触手可及的信息和资源，但是我们需要学会从中选择对我们有用和有价值的那一部分。", "hint": "have sth. at one's fingertips", "answer": "Although we have a wealth of information and resources at our fingertips on the Internet, we need to select what is useful and valuable to us."}, {"unit": 4, "cn": "我倾向于通过有规律的健身来控制体重，因为这是非常有效的减肥方法。", "hint": "as … as any", "answer": "I tend to control my weight through regular exercise because it is as effective a way to lose weight as any."}, {"unit": 5, "cn": "你认为现代中国家庭里是否还存在明显的夫妻分工？", "hint": "division", "answer": "Do you think there is still a clear division of labor between husbands and wives in modern Chinese families?"}, {"unit": 5, "cn": "越来越多的人对于中医的可持续健康发展表现出强烈的兴趣。", "hint": "sustainable", "answer": "More and more people are showing strong interest in the sustainable development of traditional Chinese medicine."}, {"unit": 5, "cn": "在中餐中，菜肴都装在公用的盘子或碗里，吃饭时在座的所有人一起分享。", "hint": "communal", "answer": "In Chinese meals, dishes are served on communal plates or in bowls and shared by everyone at the table."}, {"unit": 5, "cn": "中国人历来尊敬和照顾老人，这一美德应该代代相传。", "hint": "elderly people", "answer": "Chinese people have always respected and cared for elderly people, and this virtue should be passed down from generation to generation."}, {"unit": 5, "cn": "重视亲密的家庭关系与和谐的邻里关系是中国传统文化的特点。", "hint": "characteristic of", "answer": "Valuing close family ties and harmonious neighborhood relationships is characteristic of traditional Chinese culture."}, {"unit": 5, "cn": "在巴黎旅游时，我通常没有明确的目的地，只是单纯地享受街头闲逛。", "hint": "have … in mind", "answer": "When I travel in Paris, I usually have no particular destination in mind and simply enjoy wandering the streets."}, {"unit": 6, "cn": "“从众”是一种普遍的现象，存在于我们生活的方方面面。", "hint": "social proof", "answer": "Social proof is a common phenomenon found in every aspect of our lives."}, {"unit": 6, "cn": "中国特色社会主义植根于中华文化的沃土。", "hint": "rooted", "answer": "Socialism with Chinese characteristics is rooted in the fertile soil of Chinese culture."}, {"unit": 6, "cn": "不同物种有各自独特的生存策略，帮助其在自然环境中存活下来。", "hint": "survival", "answer": "Different species have their own unique survival strategies that help them survive in their natural environments."}, {"unit": 6, "cn": "我们应该投入时间和精力去培养能让我们真正受益的思维方式。", "hint": "benefit", "answer": "We should devote time and energy to developing ways of thinking that will truly benefit us."}, {"unit": 6, "cn": "批判性思维代表的是一种独立的、理性的思维方式，它并不意味着我们应该怀疑一切。", "hint": "skeptical", "answer": "Critical thinking represents an independent and rational way of thinking and does not mean that we should be skeptical of everything."}, {"unit": 6, "cn": "在选择面前，我们都要仔细权衡利弊后再做出决定。", "hint": "weigh up", "answer": "When faced with choices, we should carefully weigh up the pros and cons before making a decision."}];
+const ESSAYS=[
+  {
+    "unit": "UNIT 01",
+    "title": "My Definition of Success",
+    "cn": "我对成功的定义",
+    "prompt": "Write a paragraph of no less than 80 words to offer your own definition of success. In your writing, you should: Present a clear and basic definition; Explain your definition from different perspectives; Use facts, examples, or anecdotes to clarify your ideas.",
+    "text": "Success is not simply having a lot of money or becoming famous; it is making meaningful progress toward a goal while living a life that matters to us. From a student's perspective, success may mean understanding a difficult subject and improving step by step. For parents, it may mean raising healthy and kind children. For a team, it may mean working together and achieving something that no one could do alone. I once felt successful when I passed an exam after weeks of careful preparation. My score was not perfect, but I had overcome my own weakness. This experience taught me that success is personal. It is not a prize given only to the best, but the result of effort, growth, and purpose.",
+    "zh": "成功并不只是拥有很多钱或者变得出名，而是在过有意义的生活的同时，朝着目标不断取得进步。从学生的角度来看，成功可能意味着理解一门困难的学科，并一步一步取得进步。对于父母来说，成功可能意味着养育健康善良的孩子。对于一个团队来说，成功可能意味着共同努力，实现任何一个人都无法独自完成的事情。我曾经在经过几周认真准备后通过考试时感到成功。我的成绩并不完美，但我克服了自身的弱点。这次经历让我明白，成功因人而异。它并不是只颁发给最优秀者的奖品，而是努力、成长和目标的结果。"
+  },
+  {
+    "unit": "UNIT 02",
+    "title": "Two Causes of Lack of Sleep",
+    "cn": "大学生睡眠不足的两个原因",
+    "prompt": "Nowadays, college students often complain about not having adequate sleep. Write a paragraph of no less than 80 words to analyze two causes of their lack of sleep. Make sure the two arguments support the focus of the paragraph, are fully developed, and are logically connected.",
+    "text": "Many college students do not get adequate sleep because of heavy academic pressure and excessive use of digital devices. First, assignments, examinations, and group projects often require hours of work. When students put off their tasks until evening, they may stay up late trying to finish everything, leaving too little time for rest. Second, smartphones and online entertainment easily keep students awake. They may plan to watch one short video, but an endless stream of clips or messages can turn a few minutes into several hours. As a result, bedtime is delayed even when there is no urgent work. These two causes make it difficult for students to maintain a healthy sleep schedule.",
+    "zh": "许多大学生睡眠不足，原因在于沉重的学业压力和过度使用电子设备。首先，作业、考试和小组项目通常需要花费数小时。当学生把任务拖到晚上时，他们可能会熬夜完成所有事情，导致休息时间不足。其次，智能手机和网络娱乐很容易让学生保持清醒。他们可能原本只打算看一个短视频，但源源不断的视频和消息可能让几分钟变成几个小时。因此，即使没有紧急任务，睡觉时间也会被推迟。这两个原因使学生难以保持健康的睡眠规律。"
+  },
+  {
+    "unit": "UNIT 03",
+    "title": "An Unforgettable Family Dinner",
+    "cn": "一次难忘的家庭聚餐",
+    "prompt": "Write a paragraph of no less than 80 words to describe an event that happened between you and your family members / your friends / strangers. Use present and past participles clauses to enrich the sentence variety of your writing.",
+    "text": "Last Sunday, my family and I spent an unforgettable afternoon helping my grandmother prepare for a family dinner. Entering her kitchen, I found vegetables covering the table and a large pot boiling on the stove. My mother, washing the vegetables, asked me to set the table, while my father, carrying in some chairs, told funny stories. At first, I was nervous about making a mistake. Encouraged by my grandmother, however, I tried making dumplings for the first time. Some were oddly shaped, making everyone laugh. Surrounded by the warm smell of food and the voices of my family, I felt completely at home. The dinner taught me that love is often expressed through ordinary moments shared together.",
+    "zh": "上周日，我和家人一起度过了一个难忘的下午，帮助奶奶准备家庭聚餐。走进她的厨房，我发现桌子上摆满了蔬菜，炉子上还有一大锅正在沸腾的汤。妈妈一边洗菜，一边让我摆放餐具，而爸爸搬来几把椅子，同时讲着有趣的故事。一开始，我担心自己会做错事。然而，在奶奶的鼓励下，我第一次尝试包饺子。有些饺子的形状很奇怪，惹得大家哈哈大笑。被食物的香气和家人的声音包围着，我感到无比温暖。这顿饭让我明白，爱往往体现在大家共同度过的平凡时光中。"
+  },
+  {
+    "unit": "UNIT 04",
+    "title": "An Important Decision",
+    "cn": "一次重要的决定",
+    "prompt": "Write a passage of no less than 80 words to describe an important decision you have made, using as much figurative language as you can. Then read your description to your group members and ask them to identify the use of figurative language in your passage.",
+    "text": "One of the most important decisions I have made was to leave my comfort zone and join an English-speaking competition. At first, fear stood in front of me like a giant wall, and my confidence was as thin as paper. Every time I imagined speaking on stage, my heart beat like a racing drum. However, I decided to take the first step. Preparing for the competition, I practised every day and turned my nervousness into energy. The road was not smooth, and I made a mountain of mistakes, but each mistake became a stepping-stone. On the day of the competition, the stage lights seemed to smile at me. I did not win first prize, yet I discovered a stronger version of myself. That decision opened a door I had once been afraid to touch.",
+    "zh": "我做过的最重要决定之一，就是走出自己的舒适区，参加英语演讲比赛。起初，恐惧像一堵巨大的墙挡在我面前，我的自信薄得像一张纸。每当我想象自己站在舞台上讲话时，我的心就像飞速敲响的鼓一样跳动。然而，我决定迈出第一步。为了准备比赛，我每天练习，把紧张转化为动力。这条路并不平坦，我犯了很多错误，但每个错误都成为了我前进的垫脚石。比赛那天，舞台灯光仿佛在向我微笑。虽然我没有获得第一名，但我发现了一个更强大的自己。这个决定为我打开了一扇曾经不敢触碰的大门。"
+  },
+  {
+    "unit": "UNIT 05",
+    "title": "Ren'ai Is Everywhere in the City",
+    "cn": "城市里的仁爱无处不在",
+    "prompt": "In the passage, the author states that \"Ren'ai is everywhere in the city.\" Could you describe, in no less than 80 words, a place where you could feel this energy and liveliness, such as a restaurant or a supermarket? Make sure that your description is clearly focused, includes sensory and specific details, and involves the effective use of figurative language.",
+    "text": "On Saturday afternoon, the neighborhood supermarket is a place where I can feel the energy and kindness of the city. Bright signs shine above rows of colorful fruit, while the smell of freshly baked bread drifts through the air. Shopping carts rattle like little trains, and cashiers greet customers with warm smiles. Near the entrance, a young worker helps an elderly woman carry a heavy bag. A child points excitedly at a shelf of sweets, while his father laughs softly. The supermarket is busy, yet it feels like a small community. Voices rise and fall like music, and every helpful gesture adds warmth to the scene. Here, Ren'ai is not an abstract idea; it lives in simple acts of care.",
+    "zh": "在周六下午，社区超市是一个让我感受到城市活力和善意的地方。五颜六色的水果整齐地摆放着，明亮的标牌在上方闪耀，新鲜面包的香气在空气中飘散。购物车像一列列小火车一样发出声响，收银员带着温暖的笑容向顾客问好。在入口附近，一位年轻工作人员正在帮助一位老妇人提沉重的购物袋。一个孩子兴奋地指着货架上的糖果，而他的父亲则轻声笑着。超市虽然很忙碌，却像一个小社区。人们的声音此起彼伏，宛如音乐，每一个帮助他人的举动都为这个场景增添了温暖。在这里，仁爱不是抽象的概念，而是体现在简单的关爱行动中。"
+  },
+  {
+    "unit": "UNIT 06",
+    "title": "Social Proof",
+    "cn": "社会认同",
+    "prompt": "Write a paragraph of no less than 80 words about social proof. Use the techniques that you've learned from the previous two steps to begin your paragraph.",
+    "text": "Have you ever chosen a restaurant because it was crowded, or bought a product because many people recommended it? This common behavior is called social proof. It means that people often look at others' actions to decide what is popular, acceptable, or trustworthy, especially when they feel uncertain. For example, a student may choose a busy library because seeing others study creates a sense of motivation. Online reviews and customer ratings work in a similar way, guiding people toward certain choices. Social proof can save time and offer useful information, but following the crowd without thinking may lead to poor decisions. Therefore, we should consider other people's experiences while checking facts and making our own judgments.",
+    "zh": "你是否曾经因为一家餐馆顾客很多而选择去那里，或者因为很多人推荐某种产品而购买它？这种常见行为被称为社会认同。它意味着当人们感到不确定时，往往会通过观察他人的行为来判断什么是受欢迎的、可接受的或者值得信任的。例如，一个学生可能会选择去人多的图书馆，因为看到其他人学习会产生一种动力。网络评论和顾客评分也以类似的方式发挥作用，引导人们做出某些选择。社会认同可以节省时间并提供有用的信息，但不加思考地随大流可能会导致错误的决定。因此，我们应该参考他人的经验，同时核实事实并保持自己的判断。"
+  }
+];
+let queue=[],idx=0,scores=[];
+const $=id=>document.getElementById(id);
+function shuffle(a){a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]];}return a;}
+function tokens(s){return s.replace(/\s+/g,' ').trim().match(/[A-Za-z]+(?:'[A-Za-z]+)?|[^\sA-Za-z]/g)||[];}
+function diffTokens(a,b){
+  const m=a.length,n=b.length,dp=Array.from({length:m+1},()=>new Array(n+1).fill(0));
+  for(let i=m-1;i>=0;i--)for(let j=n-1;j>=0;j--)dp[i][j]=a[i]===b[j]?dp[i+1][j+1]+1:Math.max(dp[i+1][j],dp[i][j+1]);
+  const out=[];let i=0,j=0,correct=0;
+  while(i<m&&j<n){if(a[i]===b[j]){out.push(['ok',a[i]]);correct++;i++;j++;}
+    else if(dp[i+1][j]>=dp[i][j+1]){out.push(['bad',a[i]]);i++;}
+    else{out.push(['miss',b[j]]);j++;}}
+  while(i<m){out.push(['bad',a[i]]);i++;}
+  while(j<n){out.push(['miss',b[j]]);j++;}
+  return{out,correct,total:n};
+}
+function esc(s){return s.replace(/&/g,'&amp;').replace(/</g,'&lt;');}
+function show(){
+  const e=queue[idx];
+  $('setup').style.display='none';$('result').style.display='none';$('exam').style.display='block';
+  $('progress').textContent='第 '+(idx+1)+' / '+queue.length+' 篇';
+  $('title').textContent=e.title;
+  $('prompt').textContent=e.prompt;
+  $('input').value='';$('wordcount').textContent='0 words';$('peekBox').style.display='none';$('peek').textContent='查看答案';$('input').focus();
+}
+$('start').onclick=()=>{const m=$('mode').value;queue=shuffle(m==='trans'?TRANS.map(t=>({title:'汉译英 · Unit '+t.unit,prompt:t.cn+'（提示词：'+t.hint+'）',text:t.answer,zh:t.cn})):ESSAYS).slice(0,parseInt($('count').value));idx=0;scores=[];show();};
+$('input').oninput=()=>{const v=$('input').value.trim();$('wordcount').textContent=(v?v.split(/\s+/).length:0)+' words';};
+$('peek').onclick=()=>{const e=queue[idx],b=$('peekBox');const show=b.style.display==='none';
+b.style.display=show?'block':'none';$('peek').textContent=show?'隐藏答案':'查看答案';
+if(show)b.innerHTML='<b>答案</b><br>'+esc(e.text)+'<br><br><b>翻译</b><br>'+esc(e.zh);};
+$('submit').onclick=()=>{
+  const e=queue[idx];
+  const mine=tokens($('input').value),ans=tokens(e.text);
+  const r=diffTokens(mine,ans);
+  const pct=Math.round(r.correct/r.total*100);scores.push(pct);
+ let w=getWrong();const k=wrongKey(e);
+ if(pct<100){if(!w.some(x=>wrongKey(x)===k))w.push(e);}else{w=w.filter(x=>wrongKey(x)!==k);}
+ setWrong(w);
+  $('exam').style.display='none';$('result').style.display='block';
+  $('score').textContent=e.title+'：正确率 '+pct+'%（对 '+r.correct+' / '+r.total+' 个词和标点）';
+  $('diff').innerHTML=r.out.map(([c,t])=>'<span class="'+c+'">'+esc(t)+'</span>').join(' ');
+  $('answer').textContent=e.text;$('translation').textContent=e.zh;
+  $('next').textContent=idx+1<queue.length?'下一篇':'看总成绩';
+};
+$('next').onclick=()=>{
+  if(idx+1<queue.length){idx++;show();}
+  else{const avg=Math.round(scores.reduce((a,b)=>a+b,0)/scores.length);
+    $('score').textContent='全部完成：'+queue.length+' 篇，平均正确率 '+avg+'%（'+scores.join('%、')+'%）';
+    $('diff').innerHTML='';$('answer').textContent='';$('translation').textContent='';$('next').style.display='none';}
+};
+$('restart').onclick=()=>{$('result').style.display='none';$('exam').style.display='none';$('setup').style.display='block';$('next').style.display='';};
+
+
+function getWrong(){try{return JSON.parse(localStorage.getItem('essay-wrong')||'[]')}catch(e){return[]}}
+function setWrong(w){try{localStorage.setItem('essay-wrong',JSON.stringify(w))}catch(e){}refreshWrong();}
+function wrongKey(e){return e.title+'|'+e.prompt.slice(0,60)}
+function refreshWrong(){const w=getWrong();$('wrongBtn').textContent='错题本（'+w.length+'）';
+ $('wrongList').innerHTML=w.length?w.map((e,i)=>'<div class="meta">'+(i+1)+'. '+esc(e.title)+'：'+esc(e.prompt.slice(0,80))+'</div>').join('')+'<button id="retryWrong">重练全部错题</button><button class="secondary" id="clearWrong">清空错题本</button>':'';
+ const r=$('retryWrong');if(r)r.onclick=()=>{queue=getWrong();idx=0;scores=[];show();};
+ const c=$('clearWrong');if(c)c.onclick=()=>{if(confirm('确定清空错题本？'))setWrong([]);};}
+$('wrongBtn').onclick=refreshWrong;
+refreshWrong();
+const tb=$('themeBtn');
+function setTheme(d){document.body.classList.toggle('dark',d);tb.textContent=d?'☀️ 浅色':'🌙 深色';try{localStorage.setItem('essay-theme',d?'dark':'light')}catch(e){}}
+tb.onclick=()=>setTheme(!document.body.classList.contains('dark'));
+try{const s=localStorage.getItem('essay-theme');setTheme(s?s==='dark':matchMedia('(prefers-color-scheme: dark)').matches)}catch(e){}
+</script></body></html>
